@@ -1,0 +1,6 @@
+{
+  "name": "Hell.fltr — SSF Loot Evaluation Guide",
+  "description": "Searchable quick reference for evaluating Diablo II Hell drops passing Hell.fltr rules — runeword bases, magic, rare, charms, jewels, and misc items.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
