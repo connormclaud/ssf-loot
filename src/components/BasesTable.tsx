@@ -1,5 +1,5 @@
 import { Bookmark, Check, Copy } from 'lucide-react';
-import { BaseEntry } from '../data/lootGuide';
+import { BaseEntry, getTierDisplayLabel } from '../data/lootGuide';
 import { RichText } from './RichText';
 
 interface BasesTableProps {
@@ -31,7 +31,9 @@ export function BasesTable({
           >
             01. Runeword &amp; Imbue Bases
           </h2>
-          <span className="text-xs text-[#918C83]">White / Grey / Superior / Ethereal</span>
+          <span className="text-xs text-[#918C83]">
+            White / Grey / Superior / Ethereal — PvM BiS &amp; SSF Staples
+          </span>
         </div>
         <span className="font-mono-tabular text-xs text-[#8C877E]">
           {entries.length} {entries.length === 1 ? 'base' : 'bases'}
@@ -64,7 +66,7 @@ export function BasesTable({
                         <RichText text={entry.name} queryTokens={queryTokens} />
                       </span>
                       {entry.codes.length > 0 && (
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex flex-wrap items-center gap-1">
                           {entry.codes.map((code) => {
                             const isCopied = copiedCode === `${entry.id}:${code}`;
                             return (
@@ -87,11 +89,25 @@ export function BasesTable({
                         </span>
                       )}
                     </div>
-                    {entry.subtitle && (
-                      <p className="mt-1 text-xs text-[#918C83] leading-snug">
-                        <RichText text={entry.subtitle} queryTokens={queryTokens} />
-                      </p>
-                    )}
+                    <p className="mt-1 text-xs text-[#918C83] leading-snug">
+                      <span
+                        className={
+                          entry.tiers.includes('bis')
+                            ? 'font-medium text-[#C89B54]'
+                            : 'font-medium text-[#9BA8B8]'
+                        }
+                      >
+                        {getTierDisplayLabel(entry.tiers)}
+                      </span>
+                      {entry.subtitle && (
+                        <>
+                          <span aria-hidden="true" className="mx-1.5 text-[#524E48]">
+                            ·
+                          </span>
+                          <RichText text={entry.subtitle} queryTokens={queryTokens} />
+                        </>
+                      )}
+                    </p>
                   </td>
 
                   <td className="py-3 px-3 text-[#D8D3C8] font-mono-tabular text-[13px]">
@@ -179,11 +195,25 @@ export function BasesTable({
                       );
                     })}
                   </div>
-                  {entry.subtitle && (
-                    <p className="mt-0.5 text-xs text-[#918C83]">
-                      <RichText text={entry.subtitle} queryTokens={queryTokens} />
-                    </p>
-                  )}
+                  <p className="mt-0.5 text-xs text-[#918C83]">
+                    <span
+                      className={
+                        entry.tiers.includes('bis')
+                          ? 'font-medium text-[#C89B54]'
+                          : 'font-medium text-[#9BA8B8]'
+                      }
+                    >
+                      {getTierDisplayLabel(entry.tiers)}
+                    </span>
+                    {entry.subtitle && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 text-[#524E48]">
+                          ·
+                        </span>
+                        <RichText text={entry.subtitle} queryTokens={queryTokens} />
+                      </>
+                    )}
+                  </p>
                 </div>
                 <button
                   type="button"

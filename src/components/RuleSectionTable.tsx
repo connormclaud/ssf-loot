@@ -1,5 +1,5 @@
 import { Bookmark, Check, Copy } from 'lucide-react';
-import { SectionMeta, SimpleRuleEntry } from '../data/lootGuide';
+import { getTierDisplayLabel, SectionMeta, SimpleRuleEntry } from '../data/lootGuide';
 import { RichText } from './RichText';
 
 interface RuleSectionTableProps {
@@ -88,6 +88,17 @@ export function RuleSectionTable({
                           );
                         })}
                     </div>
+                    <p className="mt-1 text-xs leading-snug">
+                      <span
+                        className={
+                          entry.tiers.includes('bis')
+                            ? 'font-medium text-[#C89B54]'
+                            : 'font-medium text-[#9BA8B8]'
+                        }
+                      >
+                        {getTierDisplayLabel(entry.tiers)}
+                      </span>
+                    </p>
                   </td>
 
                   <td className="py-3 px-3 text-[#D6D1C7]">
@@ -127,29 +138,42 @@ export function RuleSectionTable({
           return (
             <article key={entry.id} className="p-4 space-y-2">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <h3 className={`text-[15px] font-semibold ${meta.accentTextClass}`}>
-                    <RichText text={entry.title} queryTokens={queryTokens} />
-                  </h3>
-                  {entry.codes &&
-                    entry.codes.map((code) => {
-                      const isCopied = copiedCode === `${entry.id}:${code}`;
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => onCopyCode(`${entry.id}:${code}`)}
-                          className="inline-flex items-center gap-1 font-mono-tabular text-xs text-[#C89B54] bg-[#1B1A17] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          <span>{code}</span>
-                          {isCopied ? (
-                            <Check className="w-3 h-3 text-[#7AC78B]" aria-hidden="true" />
-                          ) : (
-                            <Copy className="w-2.5 h-2.5 opacity-60" aria-hidden="true" />
-                          )}
-                        </button>
-                      );
-                    })}
+                <div>
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <h3 className={`text-[15px] font-semibold ${meta.accentTextClass}`}>
+                      <RichText text={entry.title} queryTokens={queryTokens} />
+                    </h3>
+                    {entry.codes &&
+                      entry.codes.map((code) => {
+                        const isCopied = copiedCode === `${entry.id}:${code}`;
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            onClick={() => onCopyCode(`${entry.id}:${code}`)}
+                            className="inline-flex items-center gap-1 font-mono-tabular text-xs text-[#C89B54] bg-[#1B1A17] px-1.5 py-0.5 rounded whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            <span>{code}</span>
+                            {isCopied ? (
+                              <Check className="w-3 h-3 text-[#7AC78B]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-2.5 h-2.5 opacity-60" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                  </div>
+                  <p className="mt-0.5 text-xs">
+                    <span
+                      className={
+                        entry.tiers.includes('bis')
+                          ? 'font-medium text-[#C89B54]'
+                          : 'font-medium text-[#9BA8B8]'
+                      }
+                    >
+                      {getTierDisplayLabel(entry.tiers)}
+                    </span>
+                  </p>
                 </div>
                 <button
                   type="button"

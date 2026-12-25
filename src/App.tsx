@@ -10,7 +10,9 @@ import {
   BASE_ENTRIES,
   buildSearchCorpus,
   CHARM_ENTRIES,
+  CRAFTED_ENTRIES,
   EthFilterOption,
+  LootTier,
   MAGIC_ENTRIES,
   MISC_ENTRIES,
   QUICK_QUERIES,
@@ -20,6 +22,8 @@ import {
   SOCKET_LABELS,
   SOCKET_OPTIONS,
   SocketOption,
+  TierFilterOption,
+  VALID_ENTRY_IDS,
 } from './data/lootGuide';
 import { BasesTable } from './components/BasesTable';
 import { RuleSectionTable } from './components/RuleSectionTable';
@@ -38,7 +42,11 @@ function loadPinnedIds(): Set<string> {
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
-      return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+      return new Set(
+        parsed.filter(
+          (item): item is string => typeof item === 'string' && VALID_ENTRY_IDS.has(item),
+        ),
+      );
     }
   } catch {
     // Ignore storage read errors in restricted iframe environments
@@ -49,6 +57,7 @@ function loadPinnedIds(): Set<string> {
 export default function App() {
   const [query, setQuery] = useState('');
   const [activeView, setActiveView] = useState<ActiveView>('all');
+  const [tierFilter, setTierFilter] = useState<TierFilterOption>('all');
   const [socketFilter, setSocketFilter] = useState<SocketOption | 'all'>('all');
   const [ethFilter, setEthFilter] = useState<EthFilterOption>('all');
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => loadPinnedIds());
@@ -112,6 +121,10 @@ export default function App() {
     };
   }, [queryTokens]);
 
+  const matchesTier = useMemo(() => {
+    return (tiers: LootTier[]) => tierFilter === 'all' || tiers.includes(tierFilter);
+  }, [tierFilter]);
+
   const hasBaseSpecificFilter = socketFilter !== 'all' || ethFilter !== 'all';
 
   const filteredBases = useMemo(() => {
@@ -120,6 +133,7 @@ export default function App() {
       if (activeView !== 'all' && activeView !== 'bases' && activeView !== 'watchlist') {
         return false;
       }
+      if (!matchesTier(entry.tiers)) return false;
       if (socketFilter !== 'all' && !entry.socketTags.includes(socketFilter)) {
         return false;
       }
@@ -128,77 +142,106 @@ export default function App() {
       if (ethFilter === 'either' && entry.ethCategory !== 'either') return false;
       return matchesText(entry.id);
     });
-  }, [activeView, ethFilter, matchesText, pinnedIds, socketFilter]);
+  }, [activeView, ethFilter, matchesText, matchesTier, pinnedIds, socketFilter]);
 
   const filteredMagic = useMemo(() => {
     if (hasBaseSpecificFilter) return [];
     if (activeView !== 'all' && activeView !== 'magic' && activeView !== 'watchlist') return [];
     return MAGIC_ENTRIES.filter((entry) => {
       if (activeView === 'watchlist' && !pinnedIds.has(entry.id)) return false;
+      if (!matchesTier(entry.tiers)) return false;
       return matchesText(entry.id);
     });
-  }, [activeView, hasBaseSpecificFilter, matchesText, pinnedIds]);
+  }, [activeView, hasBaseSpecificFilter, matchesText, matchesTier, pinnedIds]);
 
   const filteredRare = useMemo(() => {
     if (hasBaseSpecificFilter) return [];
     if (activeView !== 'all' && activeView !== 'rare' && activeView !== 'watchlist') return [];
     return RARE_ENTRIES.filter((entry) => {
       if (activeView === 'watchlist' && !pinnedIds.has(entry.id)) return false;
+      if (!matchesTier(entry.tiers)) return false;
       return matchesText(entry.id);
     });
-  }, [activeView, hasBaseSpecificFilter, matchesText, pinnedIds]);
+  }, [activeView, hasBaseSpecificFilter, matchesText, matchesTier, pinnedIds]);
+
+  const filteredCrafted = useMemo(() => {
+    if (hasBaseSpecificFilter) return [];
+    if (activeView !== 'all' && activeView !== 'crafted' && activeView !== 'watchlist') return [];
+    return CRAFTED_ENTRIES.filter((entry) => {
+      if (activeView === 'watchlist' && !pinnedIds.has(entry.id)) return false;
+      if (!matchesTier(entry.tiers)) return false;
+      return matchesText(entry.id);
+    });
+  }, [activeView, hasBaseSpecificFilter, matchesText, matchesTier, pinnedIds]);
 
   const filteredCharms = useMemo(() => {
     if (hasBaseSpecificFilter) return [];
     if (activeView !== 'all' && activeView !== 'charms' && activeView !== 'watchlist') return [];
     return CHARM_ENTRIES.filter((entry) => {
       if (activeView === 'watchlist' && !pinnedIds.has(entry.id)) return false;
+      if (!matchesTier(entry.tiers)) return false;
       return matchesText(entry.id);
     });
-  }, [activeView, hasBaseSpecificFilter, matchesText, pinnedIds]);
+  }, [activeView, hasBaseSpecificFilter, matchesText, matchesTier, pinnedIds]);
 
   const filteredMisc = useMemo(() => {
     if (hasBaseSpecificFilter) return [];
     if (activeView !== 'all' && activeView !== 'misc' && activeView !== 'watchlist') return [];
     return MISC_ENTRIES.filter((entry) => {
       if (activeView === 'watchlist' && !pinnedIds.has(entry.id)) return false;
+      if (!matchesTier(entry.tiers)) return false;
       return matchesText(entry.id);
     });
-  }, [activeView, hasBaseSpecificFilter, matchesText, pinnedIds]);
+  }, [activeView, hasBaseSpecificFilter, matchesText, matchesTier, pinnedIds]);
 
-  // Sidebar live counts under current search query (independent of active section tab)
+  // Sidebar live counts under current search query & filters (independent of active section tab)
   const sidebarCounts = useMemo(() => {
     const bases = BASE_ENTRIES.filter((entry) => {
+      if (!matchesTier(entry.tiers)) return false;
       if (socketFilter !== 'all' && !entry.socketTags.includes(socketFilter)) return false;
       if (ethFilter === 'eth' && !entry.ethSupportsEth) return false;
       if (ethFilter === 'non-eth' && !entry.ethSupportsNonEth) return false;
       if (ethFilter === 'either' && entry.ethCategory !== 'either') return false;
       return matchesText(entry.id);
     }).length;
-    const magic = hasBaseSpecificFilter ? 0 : MAGIC_ENTRIES.filter((e) => matchesText(e.id)).length;
-    const rare = hasBaseSpecificFilter ? 0 : RARE_ENTRIES.filter((e) => matchesText(e.id)).length;
-    const charms = hasBaseSpecificFilter ? 0 : CHARM_ENTRIES.filter((e) => matchesText(e.id)).length;
-    const misc = hasBaseSpecificFilter ? 0 : MISC_ENTRIES.filter((e) => matchesText(e.id)).length;
+    const magic = hasBaseSpecificFilter
+      ? 0
+      : MAGIC_ENTRIES.filter((e) => matchesTier(e.tiers) && matchesText(e.id)).length;
+    const rare = hasBaseSpecificFilter
+      ? 0
+      : RARE_ENTRIES.filter((e) => matchesTier(e.tiers) && matchesText(e.id)).length;
+    const crafted = hasBaseSpecificFilter
+      ? 0
+      : CRAFTED_ENTRIES.filter((e) => matchesTier(e.tiers) && matchesText(e.id)).length;
+    const charms = hasBaseSpecificFilter
+      ? 0
+      : CHARM_ENTRIES.filter((e) => matchesTier(e.tiers) && matchesText(e.id)).length;
+    const misc = hasBaseSpecificFilter
+      ? 0
+      : MISC_ENTRIES.filter((e) => matchesTier(e.tiers) && matchesText(e.id)).length;
 
     return {
-      all: bases + magic + rare + charms + misc,
+      all: bases + magic + rare + crafted + charms + misc,
       bases,
       magic,
       rare,
+      crafted,
       charms,
       misc,
     };
-  }, [ethFilter, hasBaseSpecificFilter, matchesText, socketFilter]);
+  }, [ethFilter, hasBaseSpecificFilter, matchesText, matchesTier, socketFilter]);
 
   const totalVisible =
     filteredBases.length +
     filteredMagic.length +
     filteredRare.length +
+    filteredCrafted.length +
     filteredCharms.length +
     filteredMisc.length;
 
   const hasAnyFilter =
     query.trim().length > 0 ||
+    tierFilter !== 'all' ||
     socketFilter !== 'all' ||
     ethFilter !== 'all' ||
     activeView !== 'all';
@@ -261,14 +304,16 @@ export default function App() {
   function handleResetAll() {
     setQuery('');
     setActiveView('all');
+    setTierFilter('all');
     setSocketFilter('all');
     setEthFilter('all');
   }
 
   const magicMeta = SECTIONS[1];
   const rareMeta = SECTIONS[2];
-  const charmsMeta = SECTIONS[3];
-  const miscMeta = SECTIONS[4];
+  const craftedMeta = SECTIONS[3];
+  const charmsMeta = SECTIONS[4];
+  const miscMeta = SECTIONS[5];
 
   const filterSidebarContent = (
     <div className="space-y-7">
@@ -313,6 +358,52 @@ export default function App() {
                   <span className={isActive ? sec.accentTextClass : undefined}>{sec.shortLabel}</span>
                 </span>
                 <span className="font-mono-tabular text-xs text-[#88837B]">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Priority Tier Filter */}
+      <div className="pt-5 border-t border-[#1F1F27]">
+        <div className="flex items-center justify-between mb-2.5">
+          <span className="text-xs font-medium text-[#8C877E]">Priority Tier</span>
+          {tierFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setTierFilter('all')}
+              className="text-xs text-[#C89B54] hover:text-[#E5BC78] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-1.5">
+          {(
+            [
+              { id: 'all', label: 'All Curated (BiS + Staples)' },
+              { id: 'bis', label: 'Strict BiS Only' },
+              { id: 'staple', label: 'SSF Staples (incl. Dual)' },
+            ] as const
+          ).map((option) => {
+            const active = tierFilter === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() =>
+                  setTierFilter((prev) =>
+                    prev === option.id && option.id !== 'all' ? 'all' : option.id,
+                  )
+                }
+                aria-pressed={active}
+                className={`py-1.5 px-2.5 rounded-md text-xs font-medium text-left transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#C89B54] text-[#0D0D10]'
+                    : 'bg-[#16161C] text-[#BDB8AE] hover:bg-[#1E1E26] hover:text-[#F4EFE6] border border-[#24242D]'
+                }`}
+              >
+                {option.label}
               </button>
             );
           })}
@@ -531,7 +622,7 @@ export default function App() {
                   <p className="mt-1.5 text-sm text-[#9A958B] max-w-2xl">
                     {activeView === 'watchlist'
                       ? 'Pinned Solo Self-Found targets you are actively hunting. Click the bookmark icon on any row to add or remove items.'
-                      : 'Solo Self-Found quick reference for items passing Hell.fltr rules — keep vs. Charsi.'}
+                      : 'Diablo II: Resurrected (Reign of the Warlock) — SSF offline BiS potential and top progression staples.'}
                   </p>
                 </div>
               </div>
@@ -548,7 +639,7 @@ export default function App() {
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search bases, codes (xtp, uit, 7wa), runewords, sockets, or affixes..."
+                    placeholder="Search bases, codes (xtp, uit, kri, 7wa), runewords, sockets, or affixes..."
                     aria-label="Search Hell loot evaluation guide"
                     className="w-full h-11 pl-10 pr-20 rounded-lg bg-[#14141A] border border-[#2A2A34] text-sm text-[#F4EFE6] placeholder:text-[#78746C] focus:outline-none focus:border-[#C89B54] focus:ring-1 focus:ring-[#C89B54] transition-colors"
                   />
@@ -607,6 +698,14 @@ export default function App() {
                             ? 'Watchlist'
                             : SECTIONS.find((s) => s.id === activeView)?.title}
                         </span>
+                      </span>
+                    </>
+                  )}
+                  {tierFilter !== 'all' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#D8AB60]">
+                        {tierFilter === 'bis' ? 'Strict BiS Only' : 'SSF Staples'}
                       </span>
                     </>
                   )}
@@ -728,6 +827,18 @@ export default function App() {
                   />
 
                   <RuleSectionTable
+                    meta={craftedMeta}
+                    entries={filteredCrafted}
+                    columnHeaderItem="Craft"
+                    columnHeaderRule="Recipe & BiS Roll Target"
+                    queryTokens={queryTokens}
+                    pinnedIds={pinnedIds}
+                    copiedCode={copiedCode}
+                    onTogglePin={handleTogglePin}
+                    onCopyCode={handleCopyCode}
+                  />
+
+                  <RuleSectionTable
                     meta={charmsMeta}
                     entries={filteredCharms}
                     columnHeaderItem="Item"
@@ -743,7 +854,7 @@ export default function App() {
                     meta={miscMeta}
                     entries={filteredMisc}
                     columnHeaderItem="Category"
-                    columnHeaderRule="Always Shown by Hell.fltr"
+                    columnHeaderRule="What to Keep & Why"
                     queryTokens={queryTokens}
                     pinnedIds={pinnedIds}
                     copiedCode={copiedCode}
@@ -760,7 +871,7 @@ export default function App() {
       {/* Quiet Footer */}
       <footer className="mt-14 border-t border-[#1D1D25]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#7D7870]">
-          <span>SSF Hell Loot Evaluation Reference · Hell.fltr</span>
+          <span>D2R: Reign of the Warlock · SSF Offline BiS Reference</span>
           <span>Press / to search · Esc to clear · Watchlist saves locally</span>
         </div>
       </footer>
